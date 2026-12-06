@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import app from "../../app.js";
 
 import User from "../../models/User.js";
+import { registerLimiter } from "../../middleware/authRateLimiters.js";
 
 import {
   connectDB,
@@ -17,6 +18,9 @@ beforeAll(async () => {
 
 afterEach(async () => {
   await clearDB();
+  // Keep this suite independent from other integration tests that share the
+  // process-wide limiter while preserving production rate-limit behavior.
+  registerLimiter.resetKey("local-loopback");
 });
 
 afterAll(async () => {

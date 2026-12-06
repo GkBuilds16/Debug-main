@@ -23,6 +23,7 @@ function Leaderboard() {
   const [statsLoading, setStatsLoading] = useState(false);
   const [error, setError] = useState("");
   const [statsError, setStatsError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -35,10 +36,10 @@ function Leaderboard() {
         setLeaders(arrayFromResponseData(response.data));
         setSummary(response.data?.summary || null);
       })
-      .catch(err => { if (active) setError(err.response?.data?.message || "Leaderboard results could not be loaded."); })
+      .catch(err => { if (active) { setLeaders([]); setSummary(null); setError(err.response?.data?.message || "Leaderboard results could not be loaded."); } })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [mode]);
+  }, [mode, refreshKey]);
 
   useEffect(() => {
     let active = true;
@@ -51,10 +52,10 @@ function Leaderboard() {
     setStatsError("");
     axiosInstance.get("/leaderboard/me")
       .then(response => { if (active) setMine(response.data || null); })
-      .catch(err => { if (active) setStatsError(err.response?.data?.message || "Your competitive stats could not be loaded."); })
+      .catch(err => { if (active) { setMine(null); setStatsError(err.response?.data?.message || "Your competitive stats could not be loaded."); } })
       .finally(() => { if (active) setStatsLoading(false); });
     return () => { active = false; };
-  }, [user, authLoading]);
+  }, [user, authLoading, refreshKey]);
 
   const maxModePoints = useMemo(() => Math.max(1, mine?.dsaPoints || 0, mine?.devPoints || 0), [mine]);
   const openProfile = id => { if (id) navigate(`/profile/${id}`); };
@@ -79,7 +80,7 @@ function Leaderboard() {
 
     {user && <section aria-label="Your battle performance" className="competitive-performance">
       <div className="competitive-performance-heading"><div><p className="competitive-eyebrow">PERSONAL PERFORMANCE</p><h2>{statsLoading ? "Loading your results…" : mine?.rank ? `Overall rank #${mine.rank}` : "Your battle stats"}</h2></div><strong>{number(mine?.points)} <small>points</small></strong></div>
-      {statsError && <p role="alert" className="competitive-error">{statsError}</p>}
+      {statsError && <div role="alert" className="competitive-error"><span>{statsError}</span><button type="button" onClick={() => setRefreshKey(value => value + 1)}>Retry</button></div>}
       <div className="competitive-personal-stats">
         <PersonalStat label="DSA points" value={mine?.dsaPoints} />
         <PersonalStat label="Dev points" value={mine?.devPoints} />
@@ -101,12 +102,13 @@ function Leaderboard() {
     </nav>
 
     <section className="competitive-table-wrap" aria-label={`${mode} leaderboard`}>
-      {error ? <p role="alert" className="competitive-error">{error}</p> : loading ? <div className="competitive-table-loading" role="status">Loading verified rankings…</div> : leaders.length === 0 ? <div className="competitive-empty"><h2>No verified results yet</h2><p>Rankings appear after completed battles have verified results.</p></div> : <>
+      {!error && !loading && leaders.length > 0 && <div className="competitive-podium" aria-hidden="true">{leaders.slice(0, 3).map((leader, index) => <article className={`competitive-podium-card podium-${leader.rank || index + 1}`} key={leader._id || index}><span>#{leader.rank || index + 1}</span><strong>{leader.name || "Competitor"}</strong><small>{number(leader.points)} points</small></article>)}</div>}
+      {error ? <div role="alert" className="competitive-error"><span>{error}</span><button type="button" onClick={() => setRefreshKey(value => value + 1)}>Retry</button></div> : loading ? <div className="competitive-loading-list" role="status" aria-label="Loading verified rankings">{Array.from({ length: 5 }, (_, index) => <div className="competitive-skeleton-row" key={index}><span /><span /><span /></div>)}</div> : leaders.length === 0 ? <div className="competitive-empty"><h2>No verified results yet</h2><p>Rankings appear after completed battles have verified results.</p></div> : <>
         <div className="competitive-table-caption">{tabs.find(tab => tab.id === mode)?.label} · {number(leaders.length)} ranked competitors</div>
         <table className="competitive-table"><thead><tr>{columns.map(column => <th key={column} scope="col">{column}</th>)}</tr></thead><tbody>
-          {leaders.map((leader, index) => <tr key={leader._id || index}>
+          {leaders.map((leader, index) => <tr key={leader._id || index} className={user?._id && mine?._id === leader._id ? "competitive-current-user" : ""}>
             <td><span className={`competitive-rank ${leader.rank <= 3 ? `rank-${leader.rank}` : ""}`}>#{leader.rank || index + 1}</span></td>
-            <td><div className="competitive-competitor"><span className="competitive-avatar" aria-hidden="true">{leader.name?.trim()?.charAt(0)?.toUpperCase() || "D"}</span><button type="button" onClick={() => openProfile(leader._id)}>{leader.name || "DebugDSA user"}</button></div></td>
+            <td><div className="competitive-competitor"><button type="button" onClick={() => openProfile(leader._id)}>{leader.name || "Competitor"}</button>{user?._id && mine?._id === leader._id && <span className="competitive-you">You</span>}</div></td>
             {mode === "overall" && <td className="competitive-points">{number(leader.points)}</td>}
             {mode !== "dev" && <td>{number(leader.dsaPoints)}</td>}
             {mode !== "dsa" && <td>{number(leader.devPoints)}</td>}

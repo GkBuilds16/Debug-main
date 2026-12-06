@@ -20,6 +20,7 @@ function ViewCodebasesExperience() {
   const [loading, setLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
   const [error, setError] = useState("");
+  const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -41,7 +42,7 @@ function ViewCodebasesExperience() {
       }
     }, filters.q ? 250 : 0);
     return () => { active = false; clearTimeout(timer); };
-  }, [filters, pagination.page]);
+  }, [filters, pagination.page, retryKey]);
 
   const updateFilter = (key, value) => {
     setFilters(current => ({ ...current, [key]: value }));
@@ -88,7 +89,7 @@ function ViewCodebasesExperience() {
         <select aria-label="Sort codebases" value={filters.sort} onChange={event => updateFilter("sort", event.target.value)}><option value="newest">Newest</option><option value="popular">Most popular</option><option value="difficulty">Most challenging</option></select>
       </section>
       {(filters.q || filters.difficulty || filters.language || filters.technology || filters.sort !== "newest") && <button className="dev-view-clear" onClick={() => { setFilters({ q: "", difficulty: "", language: "", technology: "", sort: "newest" }); setPagination(value => ({ ...value, page: 1 })); }}>Clear filters</button>}
-      {error && <p role="alert" className="dev-view-error">{error}</p>}
+      {error && <p role="alert" className="dev-view-error">{error} {!selected && <button type="button" onClick={() => setRetryKey(value => value + 1)}>Retry</button>}</p>}
       {detailLoading && <p className="dev-view-status" role="status">Loading project details and file tree…</p>}
       {!selected && !detailLoading && (loading ? (
         <section className="dev-view-grid" aria-label="Loading published projects">{Array.from({ length: 6 }, (_, index) => <div className="dev-view-card dev-view-skeleton" key={index} aria-hidden="true"><span /><h2 /><p /><small /></div>)}</section>

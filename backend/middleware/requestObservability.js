@@ -1,8 +1,16 @@
 import { randomUUID } from "node:crypto";
 
+const SAFE_UNMATCHED_PATHS = new Set([
+  "/api/leaderboard/overall",
+  "/api/leaderboard/dsa",
+  "/api/leaderboard/dev",
+]);
+
 function getNormalizedPath(req) {
   const routePath = req.route?.path;
-  if (typeof routePath !== "string") return "/unmatched";
+  if (typeof routePath !== "string") {
+    return SAFE_UNMATCHED_PATHS.has(req.path) ? req.path : "/unmatched";
+  }
 
   const path = `${req.baseUrl || ""}/${routePath}`
     .replace(/\/+/g, "/")

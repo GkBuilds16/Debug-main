@@ -177,7 +177,7 @@ export default function DevBattlesExperience() {
         <input aria-label="Battle language" placeholder="Language" value={filters.language} onChange={event => updateFilter("language", event.target.value)} />
         <input aria-label="Battle technology" placeholder="Technology" value={filters.technology} onChange={event => updateFilter("technology", event.target.value)} />
       </section>
-      {error && <p role="alert" className="dev-view-error">{error}</p>}
+      {error && <p role="alert" className="dev-view-error">{error} {!selected && <button type="button" onClick={load}>Retry</button>}</p>}
       {loading ? <section className="dev-view-grid" role="status" aria-label="Loading Dev Battles">{Array.from({ length: 6 }, (_, index) => <div className="dev-view-card dev-view-skeleton" key={index} aria-hidden="true"><h2 /><p /></div>)}</section> : battles.length === 0 ? <section className="dev-view-empty"><h2>No battles match these filters</h2><p>Try changing your search, or check back when the next challenge is scheduled.</p><button onClick={() => { setFilters(filtersInitial); setPage(1); }}>Clear filters</button></section> : <section className="dev-view-grid">{battles.map(battle => <article className="dev-view-card" key={battle.id}>
         <div className="dev-view-card-top"><span className={`dev-view-battle-status status-${battle.status.toLowerCase()}`}>{battle.status}</span><span className={`dev-view-difficulty difficulty-${battle.difficulty.toLowerCase()}`}>{battle.difficulty}</span></div>
         <h2>{battle.title}</h2><p>{battle.description || battle.challengeTitle}</p>

@@ -41,6 +41,7 @@ test('admin creates a battle and an eligible user registers within the schedule'
     title: 'Battle challenge', description: 'Challenge', detailedDescription: 'Details',
     problemStatement: 'Problem', bugTitle: 'Bug', bugDescription: 'Bug description',
     expectedBehavior: 'Expected', actualBehavior: 'Actual', instructions: 'Test',
+    languages: ['JavaScript'],
     acceptanceCriteria: ['Pass'], files: [{ path: 'src/index.js', content: 'export const x = 1;' }]
   });
   expect(created.status).toBe(201);

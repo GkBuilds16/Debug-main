@@ -155,8 +155,8 @@ describe("DebugDSA route preservation and Dev scaffold routes", () => {
     mockGet.mockResolvedValueOnce({ data: { users: [{ _id: "leader-1", name: "Ada Lovelace", rank: 1, points: 42, dsaPoints: 32, devPoints: 10, totalBattles: 4, totalWins: 1, winRate: 25 }] } });
     renderAt("/leaderboard");
 
-    expect(await screen.findByText("Ada Lovelace")).toBeInTheDocument();
-    expect(screen.getByText("42")).toBeInTheDocument();
+    expect((await screen.findAllByText("Ada Lovelace")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("42").length).toBeGreaterThan(0);
     expect(screen.getByRole("columnheader", { name: "DSA points" })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Dev points" })).toBeInTheDocument();
     expect(screen.getByText("32")).toBeInTheDocument();
@@ -172,12 +172,28 @@ describe("DebugDSA route preservation and Dev scaffold routes", () => {
     await waitFor(() => expect(mockGet).toHaveBeenCalledWith("/leaderboard/dev"));
   });
 
+  test("leaderboard request errors can be retried from the mounted endpoint", async () => {
+    let attempts = 0;
+    mockGet.mockImplementation(url => {
+      if (url === "/leaderboard/me") return Promise.resolve({ data: { points: 0, dsaPoints: 0, devPoints: 0, totalBattles: 0, totalWins: 0, winRate: 0 } });
+      attempts += 1;
+      return attempts === 1
+        ? Promise.reject({ response: { status: 404, data: { message: "Route not found" } } })
+        : Promise.resolve({ data: { users: [{ _id: "retry-leader", name: "Retry Leader", rank: 1, points: 100, dsaPoints: 100, devPoints: 0, totalBattles: 1, totalWins: 1, winRate: 100 }] } });
+    });
+    renderAt("/leaderboard");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Route not found");
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect((await screen.findAllByText("Retry Leader")).length).toBeGreaterThan(0);
+    expect(mockGet).toHaveBeenCalledWith("/leaderboard/overall");
+  });
+
   test("legacy battle rankings route opens the unified DSA leaderboard", async () => {
     mockGet.mockResolvedValueOnce({ data: { users: [{ _id: "battle-leader-1", name: "Grace Hopper", rank: 1, points: 31, dsaPoints: 31, devPoints: 0, totalBattles: 1, totalWins: 0, winRate: 0 }] } });
     renderAt("/battle-leaderboard");
 
-    expect(await screen.findByText("Grace Hopper")).toBeInTheDocument();
-    expect(screen.getByText("31")).toBeInTheDocument();
+    expect((await screen.findAllByText("Grace Hopper")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("31").length).toBeGreaterThan(0);
     expect(mockGet).toHaveBeenCalledWith("/leaderboard/dsa");
   });
 

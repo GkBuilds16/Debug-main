@@ -71,3 +71,13 @@ test("uses a safe normalized path when no route matches", async () => {
   expect(logLines[1]).not.toContain("person@example.com");
   expect(logLines[1]).not.toContain("private-query-value");
 });
+
+test("identifies a missing leaderboard mount without recording arbitrary unmatched paths", async () => {
+  const response = await fetch(`${origin}/api/leaderboard/dsa?token=private-query-value`);
+  expect(response.status).toBe(404);
+
+  const log = JSON.parse(logLines[2]);
+  expect(log.path).toBe("/api/leaderboard/dsa");
+  expect(log.status).toBe(404);
+  expect(logLines[2]).not.toContain("private-query-value");
+});

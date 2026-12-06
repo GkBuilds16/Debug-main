@@ -1,6 +1,7 @@
 import request from "supertest";
 import app from "../../app.js";
 import User from "../../models/User.js";
+import { loginLimiter } from "../../middleware/authRateLimiters.js";
 
 import {
   connectDB,
@@ -14,6 +15,7 @@ beforeAll(async () => {
 
 afterEach(async () => {
   await clearDB();
+  loginLimiter.resetKey("local-loopback");
 });
 
 afterAll(async () => {

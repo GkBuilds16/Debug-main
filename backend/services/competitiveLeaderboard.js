@@ -106,7 +106,7 @@ export async function getCompetitiveLeaderboard(mode = "overall", currentUserId 
   const usersById = new Map(users.map(user => [String(user._id), user]));
   const namedRanked = ranked.map(item => {
     const user = usersById.get(item._id);
-    return { ...item, name: user?.name || "DebugDSA user" };
+    return { ...item, name: user?.name || "" };
   });
   if (currentUserId) {
     const mine = namedRanked.find(item => item._id === String(currentUserId)) || { ...emptyStats(String(currentUserId)), rank: null, name: "" };
